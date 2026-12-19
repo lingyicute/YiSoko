@@ -567,16 +567,15 @@ function axisBlocked(L,occ,c,dA,dB,path){
   const nb=nbTable(L.n),a=nb[dA][c],b=nb[dB][c];
   if(a<0||b<0||L.walls[a]||L.walls[b])return true;
   if(L.dist[a]>=INF&&L.dist[b]>=INF)return true;
-  return (occ[a]>=0&&(path.has(a)||boxFrozen(L,occ,a,path)))||(occ[b]>=0&&(path.has(b)||boxFrozen(L,occ,b,path)));
+  return (occ[a]>=0&&(path[a]||boxFrozen(L,occ,a,path)))||(occ[b]>=0&&(path[b]||boxFrozen(L,occ,b,path)));
 }
 function boxFrozen(L,occ,c,path){
-  path.add(c);
+  path[c]=1;
   const frozen=axisBlocked(L,occ,c,1,3,path)&&axisBlocked(L,occ,c,0,2,path);
-  path.delete(c);
+  path[c]=0;
   return frozen;
 }
-function hasDeadBox(L,occ,boxes){
-  const path=new Set();
+function hasDeadBox(L,occ,boxes,path=new Uint8Array(occ.length)){
   for(const c of boxes){
     if(L.isGoal[c])continue;
     if(L.dist[c]>=INF||boxFrozen(L,occ,c,path))return true;
@@ -621,7 +620,7 @@ function Solver(L,s0,cap){
   if(!L.gd)L.gd=goalDists(L);
   const assign=Assigner(s0.pos.length),gd=L.gd;
   const heap=Heap(),seen=new Set();
-  const occ=new Int8Array(N),mark=new Int32Array(N),stack=new Int32Array(N);
+  const occ=new Int8Array(N),freezePath=new Uint8Array(N),mark=new Int32Array(N),stack=new Int32Array(N);
   let stamp=0,nodes=0;
   const sorted=a=>a.sort((x,y)=>x-y);
   const start={b:sorted(s0.pos.slice()),p:s0.p,g:0,par:null,mv:null};
@@ -662,7 +661,7 @@ function Solver(L,s0,cap){
             if(walls[to]||occ[to]>=0||dist[to]>=INF)continue; // 推不动 / 推进死格
             const next=boxes.slice();next[i]=to;sorted(next);
             occ[b]=-1;occ[to]=i;
-            const dead=hasDeadBox(L,occ,next);
+            const dead=hasDeadBox(L,occ,next,freezePath);
             occ[to]=-1;occ[b]=i;
             if(dead)continue;
             const h=assign(gd,next);
