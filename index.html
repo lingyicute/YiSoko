@@ -941,7 +941,7 @@ function useHint(){
   if(isDeadlocked(G.L,G.s)){toast('有箱子已经卡死，先撤销几步吧');return}
   clearHint();stopWalk();
   G.solving=true;toast('正在思考…');
-  const g=G,sv=Solver(g.L,g.s,HINT_CAP),tok=hintTok,fresh=!g.hist.length;
+  const g=G,sv=Solver(g.L,g.s,HINT_CAP),tok=hintTok;
   const tick=()=>{
     if(tok!==hintTok||g!==G){g.solving=false;return}   // 期间走了一步 / 换了局：作废
     if(document.hidden||scrim.classList.contains('show')){g.solving=false;return}
@@ -949,7 +949,7 @@ function useHint(){
     if(st==='run'){setTimeout(tick,0);return}
     g.solving=false;
     let mv=(st==='done'&&sv.path&&sv.path.length)?sv.path[0]:null;
-    if(!mv&&fresh)mv=firstPush(G.L);        // 求解器超时，但开局还保留着生成时的解
+    if(!mv&&g.pushes===0)mv=firstPush(g.L);  // 只走路不改变可达区域，仍能执行开局解
     if(mv){G.hints--;showHint(mv);renderStats();toast('箱子上的箭头就是下一步要推的方向')}
     else toast('这一步我也没想出来，试试撤销几步再提示');
   };

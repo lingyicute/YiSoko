@@ -198,3 +198,37 @@ test('求解器：最后一次允许的展开找到解仍算成功', () => {
   assert.equal(sv.path.length, 1);
   assert.equal(solve(L, core.initState(L), 1).status, 'fail');
 });
+
+// 在独立上下文里运行实际的提示流程，模拟搜索达到上限，不等待真实定时器。
+function hintGame() {
+  const el = { classList: { contains: () => false, remove() {}, add() {}, toggle() {} },
+    style: { setProperty() {} }, querySelector: () => null, appendChild() {} };
+  const ctx = vm.createContext({ performance, navigator: {}, clearTimeout() {}, clearInterval() {}, setTimeout: () => 1,
+    document: { querySelector: () => el, querySelectorAll: () => [], createElement: () => el } });
+  vm.runInContext(script.replace('globalThis.core =', `
+    const L = genLevel('easy', 3);
+    G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0 };
+    scrim = playerEl = document.querySelector();
+    boxEls = L.boxes.map(() => playerEl);
+    Solver = () => ({ run: () => 'fail' });
+    globalThis.game = { G, move, undo, useHint, firstPush };
+    globalThis.core =`), ctx);
+  return ctx.game;
+}
+
+test('提示搜索达到上限：只走路或撤销首次推动后仍可使用开局解', () => {
+  const { G, move, undo, useHint, firstPush } = hintGame();
+  const { d } = firstPush(G.L);
+  assert.ok(move(0));
+  assert.equal(G.pushes, 0);
+  useHint();
+  assert.equal(G.hints, 2);
+  assert.ok(move(2));
+  assert.ok(move(d));
+  assert.equal(G.pushes, 1);
+  useHint();
+  assert.equal(G.hints, 2);
+  undo();
+  useHint();
+  assert.equal(G.hints, 1);
+});
