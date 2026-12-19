@@ -923,7 +923,7 @@ function tapCell(e){
 /* ---------- hint ---------- */
 function clearHint(){
   hintTok++;
-  clearTimeout(hintTimer);
+  clearTimeout(hintTimer);hintTimer=0;
   boxEls.forEach(el=>{el.classList.remove('hint');const a=el.querySelector('.harrow');if(a)a.remove()});
 }
 function showHint(mv){
@@ -936,7 +936,7 @@ function showHint(mv){
   hintTimer=setTimeout(clearHint,4200);
 }
 function useHint(){
-  if(!G||G.over||G.solving)return;
+  if(!G||G.over||G.solving||hintTimer)return;
   if(G.hints<=0){toast('本局提示已用完');return}
   if(isDeadlocked(G.L,G.s)){toast('有箱子已经卡死，先撤销几步吧');return}
   clearHint();stopWalk();

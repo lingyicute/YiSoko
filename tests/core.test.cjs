@@ -211,7 +211,7 @@ function hintGame() {
     scrim = playerEl = document.querySelector();
     boxEls = L.boxes.map(() => playerEl);
     Solver = () => ({ run: () => 'fail' });
-    globalThis.game = { G, move, undo, useHint, firstPush };
+    globalThis.game = { G, move, undo, useHint, firstPush, clearHint };
     globalThis.core =`), ctx);
   return ctx.game;
 }
@@ -229,6 +229,16 @@ test('提示搜索达到上限：只走路或撤销首次推动后仍可使用�
   useHint();
   assert.equal(G.hints, 2);
   undo();
+  useHint();
+  assert.equal(G.hints, 1);
+});
+
+test('提示箭头仍在显示时重复请求不再扣次数', () => {
+  const { G, useHint, clearHint } = hintGame();
+  useHint();
+  useHint();
+  assert.equal(G.hints, 2);
+  clearHint();
   useHint();
   assert.equal(G.hints, 1);
 });
