@@ -448,28 +448,31 @@ function reverseWalk(L,k,rnd){
   for(let i=0;i<N;i++)if(!walls[i]&&occ[i]<0)free.push(i);
   if(!free.length)return null;
   let p=free[(rnd()*free.length)|0],last=-1,pulls=0;
-  const rec=[],steps=500+260*k;
+  const steps=500+260*k,rec=new Uint8Array(steps),cand=[0,0,0,0];
   let best=null;
   for(let t=0;t<steps;t++){
-    const cand=[];
-    for(let d=0;d<4;d++){const u=nb[d][p];if(u>=0&&!walls[u]&&occ[u]<0)cand.push(d)}
-    if(!cand.length)break;
-    const d=(last>=0&&cand.includes(last)&&rnd()<.55)?last:cand[(rnd()*cand.length)|0];
+    let count=0,straight=false;
+    for(let d=0;d<4;d++){
+      const u=nb[d][p];
+      if(u>=0&&!walls[u]&&occ[u]<0){cand[count++]=d;if(d===last)straight=true}
+    }
+    if(!count)break;
+    const d=(straight&&rnd()<.55)?last:cand[(rnd()*count)|0];
     const back=nb[(d+2)&3][p];
     let pull=false;
     if(back>=0&&occ[back]>=0&&rnd()<.8){
       const b=occ[back];occ[back]=-1;occ[p]=b;pos[b]=p;pull=true;pulls++;
     }
     p=nb[d][p];last=d;
-    rec.push({fd:(d+2)&3,pull});
+    rec[t]=(d+2)&3;
     if(pull){
       let off=0,sum=0;
       for(let i=0;i<k;i++){if(!L.isGoal[pos[i]]){off++;sum+=dist[pos[i]]}}
-      if(off===k&&(!best||sum>=best.sum))best={sum,pos:pos.slice(),p,len:rec.length,pulls};
+      if(off===k&&(!best||sum>=best.sum))best={sum,pos:pos.slice(),p,len:t+1,pulls};
     }
   }
   if(!best)return null;
-  const sol=rec.slice(0,best.len).reverse().map(r=>r.fd);
+  const sol=Array.from(rec.subarray(0,best.len)).reverse();
   return {boxes:best.pos,player:best.p,sol,sum:best.sum,pushes:best.pulls};
 }
 function verifyLevel(L){
