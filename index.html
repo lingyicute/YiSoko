@@ -695,6 +695,10 @@ function validRecords(data){
   }
   return records;
 }
+function savedMode(){
+  const mode=load('ys_mode','easy');
+  return ORDER.includes(mode)?mode:'easy';
+}
 let bests = {}, stats = {}, themeCfg = {dark:true,hue:270};
 
 /* ---------- theme (Material You tonal palette) ---------- */
@@ -1139,8 +1143,7 @@ function init(){
   themeCfg.dark=!!themeCfg.dark;
   applyTheme();
   bindEvents();
-  const saved=load('ys_mode','easy');
-  startGame(MODES[saved]?saved:'easy');
+  startGame(savedMode());
 }
 init();
 })();
