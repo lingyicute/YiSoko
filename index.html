@@ -628,7 +628,7 @@ function Solver(L,s0,cap){
     run(ms){
       const t0=performance.now();
       while(self.status==='run'){
-        if(!heap.size||nodes>=cap){self.status='fail';break}
+        if(!heap.size){self.status='fail';break}
         if(performance.now()-t0>ms)break;
         const node=heap.pop(),boxes=node.b;
         if(boxes.every(b=>isGoal[b])){
@@ -636,6 +636,7 @@ function Solver(L,s0,cap){
           for(let x=node;x.par;x=x.par)path.push(x.mv);
           self.path=path.reverse();self.status='done';break;
         }
+        if(nodes>=cap){self.status='fail';break}
         occ.fill(-1);boxes.forEach((b,i)=>occ[b]=i);
         // 玩家当前能走到的所有格子；编号最小的那格当作这一片区域的代表
         stamp++;
