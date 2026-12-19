@@ -207,7 +207,7 @@ function hintGame() {
     document: { querySelector: () => el, querySelectorAll: () => [], createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
     const L = genLevel('easy', 3);
-    G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0 };
+    G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0, dead: false };
     scrim = playerEl = document.querySelector();
     boxEls = L.boxes.map(() => playerEl);
     Solver = () => ({ run: () => 'fail' });
@@ -257,4 +257,16 @@ test('只恢复已知难度的字符串', t => {
     context.localStorage = { getItem: () => JSON.stringify(mode) };
     assert.equal(core.savedMode(), core.ORDER.includes(mode) ? mode : 'easy');
   }
+});
+
+test('死局警告在步行和撤销步行后保持，撤销推动后解除', () => {
+  const { G, move, undo } = hintGame();
+  for (const d of [3, 3, 2, 3, 0, 0, 0, 0, 0]) assert.ok(move(d));
+  assert.equal(G.dead, true);
+  assert.ok(move(2));
+  assert.equal(G.dead, true);
+  undo();
+  assert.equal(G.dead, true);
+  undo();
+  assert.equal(G.dead, false);
 });

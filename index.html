@@ -855,13 +855,13 @@ function move(d,fromWalk){
   G.hist.push(r);
   clearHint();
   renderEnts();
-  afterChange();
+  if(r.push)afterPush();else renderStats();
   return true;
 }
-function afterChange(){
+function afterPush(){
   const was=G.dead;
   G.dead=false;
-  if(isSolved(G.L,G.s)){renderStats();onWin();return}
+  if(isSolved(G.L,G.s)){onWin();return}
   G.dead=isDeadlocked(G.L,G.s);
   if(G.dead&&!was)toast('有箱子被卡死了，撤销几步或者重来吧');   // 只在“刚刚卡死”的那一步提醒，不要每走一步都弹
   renderStats();
@@ -874,7 +874,7 @@ function undo(){
   G.moves--;if(r.push)G.pushes--;
   G.lookD=(r.d+2)&3;
   renderEnts();
-  G.dead=isDeadlocked(G.L,G.s);
+  if(r.push)G.dead=isDeadlocked(G.L,G.s);
   renderStats();
 }
 function onWin(){
@@ -952,7 +952,7 @@ function showHint(mv){
 function useHint(){
   if(!G||G.over||G.solving||hintTimer)return;
   if(G.hints<=0){toast('本局提示已用完');return}
-  if(isDeadlocked(G.L,G.s)){toast('有箱子已经卡死，先撤销几步吧');return}
+  if(G.dead){toast('有箱子已经卡死，先撤销几步吧');return}
   clearHint();stopWalk();
   G.solving=true;toast('正在思考…');
   const g=G,sv=Solver(g.L,g.s,HINT_CAP),tok=hintTok;
