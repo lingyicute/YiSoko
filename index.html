@@ -754,7 +754,7 @@ const PLAYER_SVG = '<svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="
 let endTimer=0,hintTok=0;               // hintTok 只增不减：旧对局遗留的求解任务不会被新对局误认
 function later(fn,ms){clearTimeout(endTimer);endTimer=setTimeout(fn,ms)}
 function startGame(mode){
-  clearTimeout(endTimer);stopWalk();closeDialog(true);
+  closeDialog(true);
   let seed,L=null;
   do{seed=(Math.random()*4294967296)>>>0;L=genLevel(mode,seed)}while(!L);   // 极端情况下生成失败就换个种子
   G={mode,L,seed};
@@ -762,7 +762,7 @@ function startGame(mode){
   resetAttempt();
 }
 function resetAttempt(){
-  clearTimeout(endTimer);stopWalk();clearHint();   // 通关弹窗还没弹出时重来，不能再弹出旧的结算
+  clearTimeout(endTimer);stopInput();clearHint();   // 通关弹窗还没弹出时重来，不能再弹出旧的结算
   G={
     mode:G.mode,L:G.L,seed:G.seed,
     s:initState(G.L),hist:[],moves:0,pushes:0,elapsed:0,lastTick:null,started:false,over:false,
@@ -865,7 +865,7 @@ function undo(){
 }
 function onWin(){
   updateClock();
-  G.over=true;stopWalk();clearHint();
+  G.over=true;stopInput();clearHint();
   playerEl.classList.add('happy');
   const prev=bests[G.mode];
   const rec=!prev||G.moves<prev;
@@ -963,6 +963,7 @@ const ICON_PALETTE='<svg class="ico" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 
 const ICON_CHECK='<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function showDialog({icon,title,body,actions,closable=true,onOpen}){
   clearTimeout(endTimer);
+  stopInput();
   dlgClosable=closable;
   dlg.innerHTML=`<div class="d-icon">${icon||ICON_INFO}</div><h2 id="dialogTitle">${title}</h2><div class="d-body">${body}</div><div class="d-actions"></div>`;
   const box=dlg.querySelector('.d-actions');
@@ -1029,6 +1030,9 @@ function showPalette(){
 }
 
 /* ---------- events ---------- */
+let ptr=null,rep=0,repDelay=0;
+function stopRep(){clearTimeout(repDelay);clearInterval(rep)}
+function stopInput(){ptr=null;stopRep();stopWalk()}
 function bindEvents(){
   dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
   scrim.addEventListener('pointerdown',e=>{if(e.target===scrim)closeDialog()});
@@ -1049,7 +1053,6 @@ function bindEvents(){
   });
 
   /* 滑动 = 走一步，轻点 = 自动走过去 */
-  let ptr=null;
   grid.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(!e.isPrimary)return;
@@ -1066,12 +1069,12 @@ function bindEvents(){
   grid.addEventListener('pointercancel',()=>{ptr=null});
 
   /* 触屏方向键：按住连续移动 */
-  const pad=$('#dpad');let rep=0,repDelay=0;
-  const stopRep=()=>{clearTimeout(repDelay);clearInterval(rep)};
+  const pad=$('#dpad');
   pad.addEventListener('pointerdown',e=>{
     const b=e.target.closest('button');if(!b)return;
     e.preventDefault();
-    const d=+b.dataset.d;move(d);stopRep();
+    const d=+b.dataset.d;stopRep();move(d);
+    if(G.over)return;
     repDelay=setTimeout(()=>{rep=setInterval(()=>move(d),120)},320);
   });
   ['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,stopRep));
@@ -1098,7 +1101,11 @@ function bindEvents(){
     else if(k==='n')guard(()=>startGame(G.mode));
   });
 
-  document.addEventListener('visibilitychange',updateClock);
+  window.addEventListener('blur',stopInput);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)stopInput();
+    updateClock();
+  });
   setInterval(updateClock,100);
 }
 
