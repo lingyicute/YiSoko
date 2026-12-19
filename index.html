@@ -765,7 +765,7 @@ function resetAttempt(){
   clearTimeout(endTimer);stopWalk();clearHint();   // 通关弹窗还没弹出时重来，不能再弹出旧的结算
   G={
     mode:G.mode,L:G.L,seed:G.seed,
-    s:initState(G.L),hist:[],moves:0,pushes:0,elapsed:0,started:false,over:false,
+    s:initState(G.L),hist:[],moves:0,pushes:0,elapsed:0,lastTick:null,started:false,over:false,
     hints:HINTS,solving:false,lookD:1,dead:false
   };
   buildBoard();
@@ -835,7 +835,8 @@ function move(d,fromWalk){
     return false;
   }
   lastMoveAt=performance.now();
-  G.started=true;G.moves++;
+  if(!G.started){G.started=true;updateClock()}
+  G.moves++;
   if(r.push){G.pushes++;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}
   G.hist.push(r);
   clearHint();
@@ -863,6 +864,7 @@ function undo(){
   renderStats();
 }
 function onWin(){
+  updateClock();
   G.over=true;stopWalk();clearHint();
   playerEl.classList.add('happy');
   const prev=bests[G.mode];
@@ -1084,14 +1086,17 @@ function bindEvents(){
     else if(k==='n')guard(()=>startGame(G.mode));
   });
 
-  /* 计时：第一次移动后才开始走，标签页隐藏时暂停 */
-  let lastTick=performance.now();
-  setInterval(()=>{
-    const now=performance.now(),dt=now-lastTick;lastTick=now;
-    if(!G||document.hidden)return;
-    if(G.started&&!G.over)G.elapsed+=dt;
-    $('#time').textContent=fmt(G.elapsed);
-  },100);
+  document.addEventListener('visibilitychange',updateClock);
+  setInterval(updateClock,100);
+}
+
+/* 只累计首步到通关之间、页面可见的时间段。 */
+function updateClock(){
+  if(!G||!G.started||G.over)return;
+  const now=performance.now();
+  if(G.lastTick!==null)G.elapsed+=now-G.lastTick;
+  G.lastTick=document.hidden?null:now;
+  $('#time').textContent=fmt(G.elapsed);
 }
 
 /* ---------- init ---------- */
