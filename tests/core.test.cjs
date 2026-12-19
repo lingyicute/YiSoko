@@ -7,7 +7,7 @@ const path = require('node:path');
 // 直接加载发布的单文件代码（不额外暴露调试 API）：去掉 init() 调用，在 IIFE 结尾导出核心函数。
 const scripts = [...fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let script = scripts[scripts.length - 1][1];
-script = script.replace(/\binit\(\);\s*\}\)\(\);\s*$/, 'globalThis.core = { MODES, ORDER, genLevel, initState, tryMove, undoMove, isSolved, isDeadlocked, Solver, firstPush, verifyLevel, nbTable, countDone, lowerBound };\n})();');
+script = script.replace(/\binit\(\);\s*\}\)\(\);\s*$/, 'globalThis.core = { MODES, ORDER, genLevel, initState, tryMove, undoMove, isSolved, isDeadlocked, Solver, firstPush, verifyLevel, nbTable, countDone, lowerBound, validRecords };\n})();');
 assert.ok(script.includes('globalThis.core'), '没有找到 init() 结尾，测试无法导出核心函数');
 const context = vm.createContext({ performance, document: { querySelector: () => null }, localStorage: { getItem: () => null }, navigator: {} });
 vm.runInContext(script, context);
@@ -241,4 +241,11 @@ test('提示箭头仍在显示时重复请求不再扣次数', () => {
   clearHint();
   useHint();
   assert.equal(G.hints, 1);
+});
+
+test('读取记录时保留有效难度的正整数，忽略损坏的计数', () => {
+  for (const data of [null, 'bad', [], { easy: -1, medium: 1.5, hard: '3', expert: {} }]) {
+    assert.deepEqual({ ...core.validRecords(data) }, {});
+  }
+  assert.deepEqual({ ...core.validRecords({ easy: 21, hard: 0, expert: 3, other: 1 }) }, { easy: 21, expert: 3 });
 });

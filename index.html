@@ -687,6 +687,14 @@ function firstPush(L){
 /* ---------- storage ---------- */
 function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function validRecords(data){
+  const records={};
+  for(const mode of ORDER){
+    const value=data?.[mode];
+    if(Number.isSafeInteger(value)&&value>0)records[mode]=value;
+  }
+  return records;
+}
 let bests = {}, stats = {}, themeCfg = {dark:true,hue:270};
 
 /* ---------- theme (Material You tonal palette) ---------- */
@@ -1122,8 +1130,8 @@ function updateClock(){
 /* ---------- init ---------- */
 function init(){
   grid=$('#grid');scrim=$('#scrim');dlg=$('#dialog');
-  bests=load('ys_best',{});if(!bests||typeof bests!=='object')bests={};
-  stats=load('ys_stats',{});if(!stats||typeof stats!=='object')stats={};
+  bests=validRecords(load('ys_best',{}));
+  stats={solved:validRecords(load('ys_stats',{})?.solved)};
   const preferLight=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches;
   themeCfg=load('ys_theme',{dark:!preferLight,hue:270});
   if(!themeCfg||typeof themeCfg!=='object')themeCfg={dark:true,hue:270};
