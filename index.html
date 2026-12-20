@@ -894,7 +894,7 @@ function move(d,fromWalk){
   G.moves++;
   if(r.push){G.pushes++;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}
   G.hist.push(r);
-  clearHint();
+  if(r.push)clearHint();  // 只走路不改变玩家的可达区域，原提示依然有效
   renderEnts();
   if(r.push)afterPush();else renderStats();
   return true;
@@ -909,8 +909,9 @@ function afterPush(){
 }
 function undo(){
   if(!G||G.over||!G.hist.length)return;
-  stopWalk();clearHint();
+  stopWalk();
   const r=G.hist.pop();
+  if(r.push)clearHint();
   undoMove(G.s,r);
   G.moves--;if(r.push)G.pushes--;
   G.lookD=(r.d+2)&3;
@@ -978,6 +979,7 @@ function tapCell(e){
 /* ---------- hint ---------- */
 function clearHint(){
   hintTok++;
+  if(G)G.solving=false;
   clearTimeout(hintTimer);hintTimer=0;
   boxEls.forEach(el=>{el.classList.remove('hint');const a=el.querySelector('.harrow');if(a)a.remove()});
 }
@@ -998,7 +1000,7 @@ function useHint(){
   G.solving=true;toast('正在思考…');
   const g=G,sv=Solver(g.L,g.s,HINT_CAP),tok=hintTok;
   const tick=()=>{
-    if(tok!==hintTok||g!==G){g.solving=false;return}   // 期间走了一步 / 换了局：作废
+    if(tok!==hintTok||g!==G)return;   // 旧任务不能改写新任务的求解状态
     if(document.hidden||scrim.classList.contains('show')){g.solving=false;return}
     const st=sv.run(14);
     if(st==='run'){setTimeout(tick,0);return}

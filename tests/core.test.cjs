@@ -294,3 +294,19 @@ test('主题设置损坏时按字段恢复默认值，数组不会被当作主�
   context.localStorage = { getItem: () => '{"dark":false,"hue":-1.2}' };
   assert.deepEqual({ ...core.savedTheme(true) }, { dark: false, hue: 359 });
 });
+
+test('走到推箱位置和撤销步行都保留提示，箱子移动后才清除', () => {
+  const { G, move, undo, useHint, firstPush } = hintGame();
+  useHint();
+  assert.ok(move(0));
+  useHint();
+  assert.equal(G.hints, 2);
+  undo();
+  useHint();
+  assert.equal(G.hints, 2);
+  assert.ok(move(firstPush(G.L).d));
+  assert.equal(G.pushes, 1);
+  undo();
+  useHint();
+  assert.equal(G.hints, 1);
+});
