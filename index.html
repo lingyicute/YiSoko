@@ -930,8 +930,9 @@ function afterPush(){
   renderStats();
 }
 function undo(){
-  if(!G||G.over||!G.hist.length)return;
-  stopWalk();
+  if(!G||G.over)return;
+  stopInput();
+  if(!G.hist.length)return;
   const r=G.hist.pop();
   if(r.push)clearBoardFeedback();
   undoMove(G.s,r);

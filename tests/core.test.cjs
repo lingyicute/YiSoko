@@ -354,7 +354,8 @@ function inputGame() {
   const ctx = vm.createContext({ window: el, moves, gridEl, setTimeout() {}, clearTimeout() {}, clearInterval() {},
     document: { ...el, querySelector: s => s === '#dpad' ? pad : el, createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
-    G = {};
+    G = { hist: [] };
+    globalThis.undo = undo;
     grid = gridEl;
     scrim = dlg = document.querySelector();
     move = d => moves.push(d);
@@ -362,7 +363,7 @@ function inputGame() {
     walkTimer = 1;
     globalThis.walking = () => !!walkTimer;
     globalThis.core =`), ctx);
-  return { events, board, moves, walking: ctx.walking };
+  return { events, board, moves, walking: ctx.walking, undo: ctx.undo };
 }
 
 test('按下棋盘时立即停下自动行走，不等到手指抬起', () => {
@@ -460,4 +461,11 @@ test('步行和撤销只更新玩家与步数，推动只重绘对应的箱子',
   assert.ok(move(d));
   undo();
   assert.deepEqual(boxWrites, [id, id]);
+});
+
+test('首步尚未走出时撤销也会取消自动行走', () => {
+  const { undo, walking } = inputGame();
+  assert.ok(walking());
+  undo();
+  assert.ok(!walking());
 });
