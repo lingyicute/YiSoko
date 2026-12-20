@@ -270,3 +270,16 @@ test('死局警告在步行和撤销步行后保持，撤销推动后解除', ()
   undo();
   assert.equal(G.dead, false);
 });
+
+test('死局检测：玩家够不到推箱站位，剩下的推动只能进死格', () => {
+  const L = core.genLevel('easy', 3), s = core.initState(L);
+  for (const d of [3, 2, 3, 0, 0, 0, 0, 3, 0, 3, 3, 3, 0, 1]) assert.ok(core.tryMove(L, s, d));
+  assert.ok(!core.isDeadlocked(L, s));
+  const push = core.tryMove(L, s, 1);
+  assert.ok(push.push);
+  assert.ok(core.lowerBound(L, s.pos) < 999);
+  assert.equal(solve(L, s).status, 'fail');
+  assert.ok(core.isDeadlocked(L, s));
+  core.undoMove(s, push);
+  assert.ok(!core.isDeadlocked(L, s));
+});

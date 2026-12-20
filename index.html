@@ -582,9 +582,22 @@ function hasDeadBox(L,occ,boxes,path=new Uint8Array(occ.length)){
   }
   return false;
 }
+/* 箱子本身能动，不代表玩家能绕到背后。只要找到一次不进死格的推动就停止。 */
+function canReachPush(L,s){
+  const nb=nbTable(L.n),seen=new Uint8Array(s.occ.length),q=[s.p];
+  seen[s.p]=1;
+  for(let h=0;h<q.length;h++)for(let d=0;d<4;d++){
+    const c=nb[d][q[h]];
+    if(c<0||L.walls[c]||seen[c])continue;
+    if(s.occ[c]<0){seen[c]=1;q.push(c);continue}
+    const to=nb[d][c];
+    if(to>=0&&!L.walls[to]&&s.occ[to]<0&&L.dist[to]<INF)return true;
+  }
+  return false;
+}
 function isDeadlocked(L,s){
   if(isSolved(L,s))return false;
-  return hasDeadBox(L,s.occ,s.pos)||lowerBound(L,s.pos)>=INF;
+  return hasDeadBox(L,s.occ,s.pos)||!canReachPush(L,s)||lowerBound(L,s.pos)>=INF;
 }
 
 /* ---------- solver: 以“推一下”为单位的加权 A*，可分片运行 ---------- */
