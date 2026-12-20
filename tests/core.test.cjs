@@ -392,3 +392,31 @@ test('棋盘只接受主键，其他触点取消不打断正在进行的滑动',
   board.pointerup({ ...pen, clientX: 30 });
   assert.deepEqual(moves, [1]);
 });
+
+test('提示箭头只在棋盘可见时计时，暂停时不能重复扣次数', () => {
+  let now = 0, covered = false, id = 0;
+  const timers = new Map();
+  const el = { classList: { contains: () => covered, add() {}, remove() {} },
+    style: { setProperty() {} }, appendChild() {}, querySelector: () => null };
+  const ctx = vm.createContext({ performance: { now: () => now }, document: { createElement: () => el }, el,
+    setTimeout(fn, ms) { timers.set(++id, ms); return id; }, clearTimeout(key) { timers.delete(key); } });
+  vm.runInContext(script.replace('globalThis.core =', `
+    G = { s: { occ: [0] }, hints: 2 };
+    scrim = el; boxEls = [el];
+    showHint({ from: 0, d: 1 });
+    globalThis.hint = { useHint, clearHint, syncHintTimer };
+    globalThis.core =`), ctx);
+  const { useHint, clearHint, syncHintTimer } = ctx.hint;
+  assert.deepEqual([...timers.values()], [4200]);
+  now = 1200; covered = true; syncHintTimer();
+  assert.equal(timers.size, 0);
+  useHint();
+  ctx.document.hidden = true; syncHintTimer();
+  now = 9000; covered = false; syncHintTimer();
+  assert.equal(timers.size, 0);
+  ctx.document.hidden = false; syncHintTimer();
+  assert.deepEqual([...timers.values()], [3000]);
+  covered = true; syncHintTimer(); clearHint();
+  covered = false; syncHintTimer();
+  assert.equal(timers.size, 0);
+});

@@ -978,9 +978,23 @@ function tapCell(e){
 }
 
 /* ---------- hint ---------- */
+let hintLeft=0,hintSince=0;
+function syncHintTimer(){
+  if(!hintLeft)return;
+  if(document.hidden||scrim.classList.contains('show')){
+    if(!hintTimer)return;
+    clearTimeout(hintTimer);hintTimer=0;
+    hintLeft-=performance.now()-hintSince;
+    if(hintLeft<=0)clearHint();
+  }else if(!hintTimer){
+    hintSince=performance.now();
+    hintTimer=setTimeout(clearHint,hintLeft);
+  }
+}
 function clearHint(){
   hintTok++;
   if(G)G.solving=false;
+  hintLeft=0;
   clearTimeout(hintTimer);hintTimer=0;
   boxEls.forEach(el=>{el.classList.remove('hint');const a=el.querySelector('.harrow');if(a)a.remove()});
 }
@@ -991,10 +1005,10 @@ function showHint(mv){
   el.classList.add('hint');
   const a=document.createElement('b');a.className='harrow';a.style.setProperty('--r',(mv.d*90)+'deg');a.innerHTML=ARROW;
   el.appendChild(a);
-  hintTimer=setTimeout(clearHint,4200);
+  hintLeft=4200;syncHintTimer();
 }
 function useHint(){
-  if(!G||G.over||G.solving||hintTimer)return;
+  if(!G||G.over||G.solving||hintLeft)return;
   if(G.hints<=0){toast('本局提示已用完');return}
   if(G.dead){toast('有箱子已经卡死，先撤销几步吧');return}
   clearHint();stopWalk();
@@ -1034,12 +1048,14 @@ function showDialog({icon,title,body,actions,closable=true,onOpen}){
   $('.wrap').inert=true;
   scrim.inert=false;
   scrim.classList.add('show');
+  syncHintTimer();
   dlg.focus({preventScroll:true});
   if(onOpen)onOpen(dlg);
 }
 function closeDialog(force){
   if((!force&&!dlgClosable)||!scrim.classList.contains('show'))return;
   scrim.classList.remove('show');
+  syncHintTimer();
   scrim.inert=true;
   $('.wrap').inert=false;
   if(returnFocus)returnFocus.focus({preventScroll:true});
@@ -1169,6 +1185,7 @@ function bindEvents(){
   window.addEventListener('blur',stopInput);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)stopInput();
+    syncHintTimer();
     updateClock();
   });
 }
