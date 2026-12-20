@@ -56,6 +56,10 @@ test('同一个种子生成同一张地图', () => {
   assert.deepEqual(Array.from(a.walls), Array.from(b.walls));
   assert.deepEqual(a.boxes, b.boxes);
   assert.equal(a.player, b.player);
+  assert.deepEqual(Array.from(a.boxes), [26, 37, 35, 41, 25]);
+  assert.equal(a.player, 48);
+  assert.equal(a.sol.length, 286);
+  assert.deepEqual(a.sol, b.sol);
 });
 
 test('沿着解走的每一个中间局面都不会被误判为死局', () => {

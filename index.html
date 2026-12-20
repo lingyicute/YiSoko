@@ -440,6 +440,7 @@ function countDone(L,s){
 /* ---------- level generation: 逆向拉箱，天然有解 ----------
    箱子先全部放在目标点上，然后玩家“倒着玩”：随机走动并随机把身后的箱子拉过来。
    每一步倒着走都对应一步合法的正向推动，所以把记录倒过来就是一份完整解。 */
+const WALK_DIRS=Array.from({length:16},(_,mask)=>[0,1,2,3].filter(d=>mask&(1<<d)));
 function reverseWalk(L,k,rnd){
   const n=L.n,nb=nbTable(n),N=n*n,walls=L.walls,dist=L.dist;
   const occ=new Int8Array(N).fill(-1),pos=L.goals.slice();
@@ -448,20 +449,27 @@ function reverseWalk(L,k,rnd){
   for(let i=0;i<N;i++)if(!walls[i]&&occ[i]<0)free.push(i);
   if(!free.length)return null;
   let p=free[(rnd()*free.length)|0],last=-1,pulls=0;
-  const steps=500+260*k,rec=new Uint8Array(steps),cand=[0,0,0,0];
+  const steps=500+260*k,rec=new Uint8Array(steps);
+  // 走路不改变通路。只在拉箱时更新新旧箱位周围的可走方向。
+  const exits=new Uint8Array(N);
+  for(const c of free)for(let d=0;d<4;d++){
+    const v=nb[(d+2)&3][c];
+    if(v>=0)exits[v]|=1<<d;
+  }
   let best=null;
   for(let t=0;t<steps;t++){
-    let count=0,straight=false;
-    for(let d=0;d<4;d++){
-      const u=nb[d][p];
-      if(u>=0&&!walls[u]&&occ[u]<0){cand[count++]=d;if(d===last)straight=true}
-    }
-    if(!count)break;
-    const d=(straight&&rnd()<.55)?last:cand[(rnd()*count)|0];
+    const mask=exits[p],cand=WALK_DIRS[mask];
+    if(!mask)break;
+    const d=(last>=0&&(mask&(1<<last))&&rnd()<.55)?last:cand[(rnd()*cand.length)|0];
     const back=nb[(d+2)&3][p];
     let pull=false;
     if(back>=0&&occ[back]>=0&&rnd()<.8){
       const b=occ[back];occ[back]=-1;occ[p]=b;pos[b]=p;pull=true;pulls++;
+      for(let e=0;e<4;e++){
+        const rev=nb[(e+2)&3],a=rev[back],b=rev[p];
+        if(a>=0)exits[a]|=1<<e;
+        if(b>=0)exits[b]&=~(1<<e);
+      }
     }
     p=nb[d][p];last=d;
     rec[t]=(d+2)&3;
