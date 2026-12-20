@@ -863,33 +863,41 @@ function buildBoard(){
   }
   playerEl=document.createElement('div');playerEl.className='ent player';playerEl.innerHTML=PLAYER_SVG;
   grid.replaceChildren(...tileEls,...boxEls,playerEl);
-  renderEnts();
 }
 function setXY(el,c,n){el.style.setProperty('--x',c%n);el.style.setProperty('--y',(c/n)|0)}
-function renderEnts(){
-  const L=G.L,n=L.n,s=G.s;
-  s.pos.forEach((c,i)=>{setXY(boxEls[i],c,n);boxEls[i].classList.toggle('on',!!L.isGoal[c])});
-  setXY(playerEl,s.p,n);
+function renderBox(i){
+  const c=G.s.pos[i];
+  setXY(boxEls[i],c,G.L.n);boxEls[i].classList.toggle('on',!!G.L.isGoal[c]);
+}
+function renderPlayer(){
+  setXY(playerEl,G.s.p,G.L.n);
   playerEl.style.setProperty('--lx',DX[G.lookD]);playerEl.style.setProperty('--ly',DY[G.lookD]);
 }
 function fmt(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 let lastMovesShown=-1;
-function renderStats(){
-  const L=G.L,m=MODES[G.mode];
-  $('#sub').textContent=`${m.name} · ${m.k} 个箱子 · ${m.n}×${m.n}`;
+function renderMoves(){
   const mv=$('#moves');mv.textContent=G.moves;
   if(lastMovesShown!==G.moves&&lastMovesShown>=0&&G.moves>lastMovesShown){mv.classList.remove('bump');void mv.offsetWidth;mv.classList.add('bump')}
   lastMovesShown=G.moves;
+  $('#btnUndo').disabled=!G.hist.length||G.over;
+}
+function renderStats(){
+  const L=G.L,m=MODES[G.mode];
+  $('#sub').textContent=`${m.name} · ${m.k} 个箱子 · ${m.n}×${m.n}`;
+  renderMoves();
   $('#best').textContent=bests[G.mode]||'-';
   $('#done').textContent=countDone(L,G.s);$('#total').textContent=L.k;
   $('#pushes').textContent=G.pushes;
   $('#hintLeft').textContent=G.hints;
   $('#btnHint').disabled=G.hints<=0||G.over;
-  $('#btnUndo').disabled=!G.hist.length||G.over;
   $('#warn').classList.toggle('on',G.dead&&!G.over);
   document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.mode===G.mode));
 }
-function renderAll(){lastMovesShown=-1;renderStats();$('#time').textContent=fmt(G.elapsed);renderEnts()}
+function renderAll(){
+  lastMovesShown=-1;renderStats();$('#time').textContent=fmt(G.elapsed);
+  for(let i=0;i<G.s.pos.length;i++)renderBox(i);
+  renderPlayer();
+}
 
 /* ---------- moving ---------- */
 function move(d,fromWalk){
@@ -909,8 +917,8 @@ function move(d,fromWalk){
   if(r.push){G.pushes++;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}
   G.hist.push(r);
   if(r.push)clearBoardFeedback();  // 只走路不改变玩家的可达区域，原提示依然有效
-  renderEnts();
-  if(r.push)afterPush();else renderStats();
+  renderPlayer();
+  if(r.push){renderBox(r.id);afterPush()}else renderMoves();
   return true;
 }
 function afterPush(){
@@ -929,9 +937,8 @@ function undo(){
   undoMove(G.s,r);
   G.moves--;if(r.push)G.pushes--;
   G.lookD=(r.d+2)&3;
-  renderEnts();
-  if(r.push)G.dead=isDeadlocked(G.L,G.s);
-  renderStats();
+  renderPlayer();
+  if(r.push){renderBox(r.id);G.dead=isDeadlocked(G.L,G.s);renderStats()}else renderMoves();
 }
 function onWin(){
   updateClock(true);

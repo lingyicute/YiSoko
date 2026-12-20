@@ -205,21 +205,22 @@ test('求解器：最后一次允许的展开找到解仍算成功', () => {
 
 // 在独立上下文里运行实际的提示流程，模拟搜索达到上限，不等待真实定时器。
 function hintGame() {
+  const boxWrites = [], undoButton = {};
   let visible = false;
   const toast = { classList: { add() { visible = true; }, remove() { visible = false; } } };
   const el = { classList: { contains: () => false, remove() {}, add() {}, toggle() {} },
     style: { setProperty() {} }, querySelector: () => null, appendChild() {} };
-  const ctx = vm.createContext({ performance, navigator: {}, clearTimeout() {}, clearInterval() {}, setTimeout: () => 1,
-    document: { querySelector: s => s === '#toast' ? toast : el, querySelectorAll: () => [], createElement: () => el } });
+  const ctx = vm.createContext({ performance, navigator: {}, boxWrites, clearTimeout() {}, clearInterval() {}, setTimeout: () => 1,
+    document: { querySelector: s => s === '#toast' ? toast : s === '#btnUndo' ? undoButton : el, querySelectorAll: () => [], createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
     const L = genLevel('easy', 3);
-    G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0, dead: false };
+    G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0, dead: false, over: false };
     scrim = playerEl = document.querySelector();
-    boxEls = L.boxes.map(() => playerEl);
+    boxEls = L.boxes.map((_, i) => ({ ...playerEl, style: { setProperty(k) { if (k === '--x') boxWrites.push(i); } } }));
     Solver = () => ({ run: () => 'fail' });
     globalThis.game = { G, move, undo, useHint, firstPush, clearHint };
     globalThis.core =`), ctx);
-  return { ...ctx.game, toastVisible: () => visible };
+  return { ...ctx.game, boxWrites, undoButton, toastVisible: () => visible };
 }
 
 test('提示搜索达到上限：只走路或撤销首次推动后仍可使用开局解', () => {
@@ -446,4 +447,17 @@ test('推箱后收起旧提示，撤销死局后收起警告', () => {
   assert.ok(toastVisible());
   undo();
   assert.ok(!toastVisible());
+});
+
+test('步行和撤销只更新玩家与步数，推动只重绘对应的箱子', () => {
+  const { G, move, undo, firstPush, boxWrites, undoButton } = hintGame();
+  assert.ok(move(0));
+  assert.equal(undoButton.disabled, false);
+  undo();
+  assert.equal(undoButton.disabled, true);
+  assert.deepEqual(boxWrites, []);
+  const { from, d } = firstPush(G.L), id = G.s.occ[from];
+  assert.ok(move(d));
+  undo();
+  assert.deepEqual(boxWrites, [id, id]);
 });
