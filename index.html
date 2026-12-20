@@ -1116,6 +1116,7 @@ function bindEvents(){
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(!e.isPrimary)return;
     e.preventDefault();
+    stopWalk();
     ptr={id:e.pointerId,x:e.clientX,y:e.clientY};
     try{grid.setPointerCapture(e.pointerId)}catch(_){}
   });

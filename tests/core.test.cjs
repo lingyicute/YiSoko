@@ -339,18 +339,34 @@ test('计时器按整秒刷新，隐藏时暂停，通关时结清不足一秒�
   assert.equal(delay, null);
 });
 
-test('方向按钮支持键盘激活，忽略右键和重复点击事件', () => {
-  const events = {}, moves = [];
+function inputGame() {
+  const events = {}, board = {}, moves = [];
   const pad = { addEventListener(type, fn) { events[type] = fn; } };
   const el = { addEventListener() {}, setAttribute() {}, appendChild() {}, dataset: {} };
-  const ctx = vm.createContext({ window: el, moves, setTimeout() {}, clearTimeout() {}, clearInterval() {},
+  const gridEl = { addEventListener(type, fn) { board[type] = fn; } };
+  const ctx = vm.createContext({ window: el, moves, gridEl, setTimeout() {}, clearTimeout() {}, clearInterval() {},
     document: { ...el, querySelector: s => s === '#dpad' ? pad : el, createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
     G = {};
-    grid = scrim = dlg = document.querySelector();
+    grid = gridEl;
+    scrim = dlg = document.querySelector();
     move = d => moves.push(d);
     bindEvents();
+    walkTimer = 1;
+    globalThis.walking = () => !!walkTimer;
     globalThis.core =`), ctx);
+  return { events, board, moves, walking: ctx.walking };
+}
+
+test('按下棋盘时立即停下自动行走，不等到手指抬起', () => {
+  const { board, walking } = inputGame();
+  assert.ok(walking());
+  board.pointerdown({ isPrimary: true, pointerId: 2, preventDefault() {} });
+  assert.ok(!walking());
+});
+
+test('方向按钮支持键盘激活，忽略右键和重复点击事件', () => {
+  const { events, moves } = inputGame();
   const target = { closest: () => ({ dataset: { d: '2' } }) };
   events.pointerdown({ target, isPrimary: true, button: 2 });
   events.pointerdown({ target, isPrimary: false, button: 0 });
