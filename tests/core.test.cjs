@@ -497,3 +497,13 @@ test('切到后台中断提示搜索时收起思考消息，不扣提示次数',
   assert.equal(G.hints, 3);
   assert.ok(!toastVisible());
 });
+
+test('连续两次推动都处于死局时，撤销第二次推动仍保留警告', () => {
+  const { G, move, undo } = hintGame();
+  for (const d of [3, 3, 2, 3, 0, 0, 0, 0, 0, 1, 0, 3]) assert.ok(move(d));
+  assert.ok(G.hist.at(-1).push && G.dead);
+  undo();
+  assert.equal(G.dead, true);
+  undo(); undo(); undo();
+  assert.equal(G.dead, false);
+});

@@ -915,7 +915,7 @@ function move(d,fromWalk){
   lastMoveAt=performance.now();
   if(!G.started){G.started=true;updateClock()}
   G.moves++;
-  if(r.push){G.pushes++;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}
+  if(r.push){r.wasDead=G.dead;G.pushes++;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}
   G.hist.push(r);
   if(r.push)clearBoardFeedback();  // 只走路不改变玩家的可达区域，原提示依然有效
   renderPlayer();
@@ -940,7 +940,7 @@ function undo(){
   G.moves--;if(r.push)G.pushes--;
   G.lookD=(r.d+2)&3;
   renderPlayer();
-  if(r.push){renderBox(r.id);G.dead=isDeadlocked(G.L,G.s);renderStats()}else renderMoves();
+  if(r.push){renderBox(r.id);G.dead=r.wasDead;renderStats()}else renderMoves();
 }
 function onWin(){
   updateClock(true);
