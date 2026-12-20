@@ -1134,8 +1134,8 @@ function showPalette(){
 }
 
 /* ---------- events ---------- */
-let ptr=null,rep=0,repDelay=0;
-function stopRep(){clearTimeout(repDelay);clearInterval(rep)}
+let ptr=null,repId=null,rep=0,repDelay=0;
+function stopRep(){repId=null;clearTimeout(repDelay);clearInterval(rep)}
 function stopInput(){ptr=null;stopRep();stopWalk()}
 function bindEvents(){
   dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
@@ -1160,7 +1160,7 @@ function bindEvents(){
   grid.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
     e.preventDefault();
-    stopWalk();
+    stopInput();
     ptr={id:e.pointerId,x:e.clientX,y:e.clientY};
     try{grid.setPointerCapture(e.pointerId)}catch(_){}
   });
@@ -1183,11 +1183,12 @@ function bindEvents(){
     if(!e.isPrimary||e.button!==0)return;
     const b=e.target.closest('button');if(!b)return;
     e.preventDefault();
-    const d=+b.dataset.d;stopRep();move(d);
+    const d=+b.dataset.d;stopInput();move(d);
     if(G.over)return;
+    repId=e.pointerId;
     repDelay=setTimeout(()=>{rep=setInterval(()=>move(d),120)},320);
   });
-  ['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,e=>{if(e.isPrimary)stopRep()}));
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId===repId)stopRep()}));
 
   // 方向键 / WASD；输入法开着或键盘布局不是 QWERTY 时 e.key 会变样，所以再按物理键位 e.code 兜底
   const KEY_DIR=new Map([['ArrowUp',0],['ArrowRight',1],['ArrowDown',2],['ArrowLeft',3],['w',0],['d',1],['s',2],['a',3]]);

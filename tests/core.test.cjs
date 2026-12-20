@@ -351,7 +351,9 @@ function inputGame() {
   const pad = { addEventListener(type, fn) { events[type] = fn; } };
   const el = { addEventListener() {}, setAttribute() {}, appendChild() {}, dataset: {} };
   const gridEl = { addEventListener(type, fn) { board[type] = fn; } };
-  const ctx = vm.createContext({ window: el, moves, gridEl, setTimeout() {}, clearTimeout() {}, clearInterval() {},
+  let pending = false;
+  const ctx = vm.createContext({ window: el, moves, gridEl, clearInterval() {},
+    setTimeout() { pending = true; return 1; }, clearTimeout(id) { if (id === 1) pending = false; },
     document: { ...el, querySelector: s => s === '#dpad' ? pad : el, createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
     G = { hist: [] };
@@ -363,7 +365,7 @@ function inputGame() {
     walkTimer = 1;
     globalThis.walking = () => !!walkTimer;
     globalThis.core =`), ctx);
-  return { events, board, moves, walking: ctx.walking, undo: ctx.undo };
+  return { events, board, moves, walking: ctx.walking, undo: ctx.undo, pending: () => pending };
 }
 
 test('按下棋盘时立即停下自动行走，不等到手指抬起', () => {
@@ -468,4 +470,18 @@ test('首步尚未走出时撤销也会取消自动行走', () => {
   assert.ok(walking());
   undo();
   assert.ok(!walking());
+});
+
+test('长按方向键不受其他指针离开影响，松手或操作棋盘时停止', () => {
+  const { events, board, pending } = inputGame();
+  const target = { closest: () => ({ dataset: { d: '1' } }) };
+  const touch = { target, isPrimary: true, button: 0, pointerId: 2, preventDefault() {} };
+  events.pointerdown(touch);
+  events.pointerleave({ isPrimary: true, pointerId: 1 });
+  assert.ok(pending());
+  events.pointerup(touch);
+  assert.ok(!pending());
+  events.pointerdown(touch);
+  board.pointerdown({ ...touch, pointerId: 1 });
+  assert.ok(!pending());
 });
