@@ -1037,7 +1037,7 @@ function useHint(){
   const g=G,sv=Solver(g.L,g.s,HINT_CAP),tok=hintTok;
   const tick=()=>{
     if(tok!==hintTok||g!==G)return;   // 旧任务不能改写新任务的求解状态
-    if(document.hidden||scrim.classList.contains('show')){g.solving=false;return}
+    if(document.hidden||scrim.classList.contains('show')){clearBoardFeedback();return}
     const st=sv.run(14);
     if(st==='run'){setTimeout(tick,0);return}
     g.solving=false;

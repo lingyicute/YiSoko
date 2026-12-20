@@ -204,23 +204,24 @@ test('求解器：最后一次允许的展开找到解仍算成功', () => {
 });
 
 // 在独立上下文里运行实际的提示流程，模拟搜索达到上限，不等待真实定时器。
-function hintGame() {
+function hintGame(search = () => 'fail') {
   const boxWrites = [], undoButton = {};
   let visible = false;
   const toast = { classList: { add() { visible = true; }, remove() { visible = false; } } };
   const el = { classList: { contains: () => false, remove() {}, add() {}, toggle() {} },
     style: { setProperty() {} }, querySelector: () => null, appendChild() {} };
-  const ctx = vm.createContext({ performance, navigator: {}, boxWrites, clearTimeout() {}, clearInterval() {}, setTimeout: () => 1,
+  const ctx = vm.createContext({ performance, navigator: {}, boxWrites, search, clearTimeout() {}, clearInterval() {},
+    setTimeout(fn, ms) { if (!ms) ctx.tick = fn; return 1; },
     document: { querySelector: s => s === '#toast' ? toast : s === '#btnUndo' ? undoButton : el, querySelectorAll: () => [], createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
     const L = genLevel('easy', 3);
     G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0, dead: false, over: false };
     scrim = playerEl = document.querySelector();
     boxEls = L.boxes.map((_, i) => ({ ...playerEl, style: { setProperty(k) { if (k === '--x') boxWrites.push(i); } } }));
-    Solver = () => ({ run: () => 'fail' });
+    Solver = () => ({ run: search });
     globalThis.game = { G, move, undo, useHint, firstPush, clearHint };
     globalThis.core =`), ctx);
-  return { ...ctx.game, boxWrites, undoButton, toastVisible: () => visible };
+  return { ...ctx.game, ctx, boxWrites, undoButton, toastVisible: () => visible };
 }
 
 test('提示搜索达到上限：只走路或撤销首次推动后仍可使用开局解', () => {
@@ -484,4 +485,15 @@ test('长按方向键不受其他指针离开影响，松手或操作棋盘时�
   events.pointerdown(touch);
   board.pointerdown({ ...touch, pointerId: 1 });
   assert.ok(!pending());
+});
+
+test('切到后台中断提示搜索时收起思考消息，不扣提示次数', () => {
+  const { G, useHint, ctx, toastVisible } = hintGame(() => 'run');
+  useHint();
+  assert.ok(G.solving && toastVisible());
+  ctx.document.hidden = true;
+  ctx.tick();
+  assert.equal(G.solving, false);
+  assert.equal(G.hints, 3);
+  assert.ok(!toastVisible());
 });
