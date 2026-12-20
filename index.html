@@ -1113,8 +1113,7 @@ function bindEvents(){
 
   /* 滑动 = 走一步，轻点 = 自动走过去 */
   grid.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'&&e.button!==0)return;
-    if(!e.isPrimary)return;
+    if(!e.isPrimary||e.button!==0)return;
     e.preventDefault();
     stopWalk();
     ptr={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -1126,7 +1125,7 @@ function bindEvents(){
     if(Math.max(ax,ay)>=22)move(ax>ay?(dx>0?1:3):(dy>0?2:0));
     else tapCell(e);
   });
-  grid.addEventListener('pointercancel',()=>{ptr=null});
+  grid.addEventListener('pointercancel',e=>{if(ptr&&e.pointerId===ptr.id)ptr=null});
 
   /* 触屏方向键：按住连续移动 */
   const pad=$('#dpad');

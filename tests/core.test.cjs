@@ -361,7 +361,7 @@ function inputGame() {
 test('按下棋盘时立即停下自动行走，不等到手指抬起', () => {
   const { board, walking } = inputGame();
   assert.ok(walking());
-  board.pointerdown({ isPrimary: true, pointerId: 2, preventDefault() {} });
+  board.pointerdown({ isPrimary: true, button: 0, pointerId: 2, preventDefault() {} });
   assert.ok(!walking());
 });
 
@@ -376,4 +376,19 @@ test('方向按钮支持键盘激活，忽略右键和重复点击事件', () =>
   assert.deepEqual(moves, [2]);
   events.click({ target, detail: 0 });
   assert.deepEqual(moves, [2, 2]);
+});
+
+test('棋盘只接受主键，其他触点取消不打断正在进行的滑动', () => {
+  const { board, moves, walking } = inputGame();
+  const pen = { pointerType: 'pen', pointerId: 1, isPrimary: true, clientX: 0, clientY: 0, preventDefault() {} };
+  board.pointerdown({ ...pen, button: 2 });
+  assert.ok(walking());
+  board.pointerdown({ ...pen, button: 0 });
+  board.pointercancel({ pointerId: 2 });
+  board.pointerup({ ...pen, clientX: 30 });
+  assert.deepEqual(moves, [1]);
+  board.pointerdown({ ...pen, button: 0 });
+  board.pointercancel(pen);
+  board.pointerup({ ...pen, clientX: 30 });
+  assert.deepEqual(moves, [1]);
 });
