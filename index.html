@@ -817,6 +817,7 @@ function startGame(mode){
   resetAttempt();
 }
 function resetAttempt(){
+  clearTimeout(clockTimer);
   clearTimeout(endTimer);stopInput();clearHint();   // 通关弹窗还没弹出时重来，不能再弹出旧的结算
   G={
     mode:G.mode,L:G.L,seed:G.seed,
@@ -920,7 +921,7 @@ function undo(){
   renderStats();
 }
 function onWin(){
-  updateClock();
+  updateClock(true);
   G.over=true;stopInput();clearHint();
   playerEl.classList.add('happy');
   const prev=bests[G.mode];
@@ -1164,15 +1165,17 @@ function bindEvents(){
     if(document.hidden)stopInput();
     updateClock();
   });
-  setInterval(updateClock,100);
 }
 
 /* 只累计首步到通关之间、页面可见的时间段。 */
-function updateClock(){
+let clockTimer=0;
+function updateClock(final=false){
+  clearTimeout(clockTimer);
   if(!G||!G.started||G.over)return;
   const now=performance.now();
   if(G.lastTick!==null)G.elapsed+=now-G.lastTick;
-  G.lastTick=document.hidden?null:now;
+  G.lastTick=document.hidden||final?null:now;
+  if(G.lastTick!==null)clockTimer=setTimeout(updateClock,Math.ceil(1000-G.elapsed%1000));
   $('#time').textContent=fmt(G.elapsed);
 }
 

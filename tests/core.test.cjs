@@ -310,3 +310,31 @@ test('走到推箱位置和撤销步行都保留提示，箱子移动后才清�
   useHint();
   assert.equal(G.hints, 1);
 });
+
+test('计时器按整秒刷新，隐藏时暂停，通关时结清不足一秒的时间', () => {
+  let now = 100, delay;
+  const el = {};
+  const ctx = vm.createContext({ performance: { now: () => now }, document: { querySelector: () => el },
+    setTimeout(fn, ms) { delay = ms; return 1; }, clearTimeout() { delay = null; } });
+  vm.runInContext(script.replace('globalThis.core =', `
+    G = { elapsed: 0, started: true, lastTick: null };
+    globalThis.clock = { G, updateClock };
+    globalThis.core =`), ctx);
+  const { G, updateClock } = ctx.clock;
+  updateClock();
+  assert.equal(delay, 1000);
+  now += 1250;
+  ctx.document.hidden = true;
+  updateClock();
+  assert.equal(delay, null);
+  assert.equal(el.textContent, '00:01');
+  now += 9000;
+  ctx.document.hidden = false;
+  updateClock();
+  assert.equal(delay, 750);
+  now += 800;
+  updateClock(true);
+  assert.equal(G.elapsed, 2050);
+  assert.equal(el.textContent, '00:02');
+  assert.equal(delay, null);
+});
