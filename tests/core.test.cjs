@@ -338,3 +338,26 @@ test('计时器按整秒刷新，隐藏时暂停，通关时结清不足一秒�
   assert.equal(el.textContent, '00:02');
   assert.equal(delay, null);
 });
+
+test('方向按钮支持键盘激活，忽略右键和重复点击事件', () => {
+  const events = {}, moves = [];
+  const pad = { addEventListener(type, fn) { events[type] = fn; } };
+  const el = { addEventListener() {}, setAttribute() {}, appendChild() {}, dataset: {} };
+  const ctx = vm.createContext({ window: el, moves, setTimeout() {}, clearTimeout() {}, clearInterval() {},
+    document: { ...el, querySelector: s => s === '#dpad' ? pad : el, createElement: () => el } });
+  vm.runInContext(script.replace('globalThis.core =', `
+    G = {};
+    grid = scrim = dlg = document.querySelector();
+    move = d => moves.push(d);
+    bindEvents();
+    globalThis.core =`), ctx);
+  const target = { closest: () => ({ dataset: { d: '2' } }) };
+  events.pointerdown({ target, isPrimary: true, button: 2 });
+  events.pointerdown({ target, isPrimary: false, button: 0 });
+  assert.deepEqual(moves, []);
+  events.pointerdown({ target, isPrimary: true, button: 0, preventDefault() {} });
+  events.click({ target, detail: 1 });
+  assert.deepEqual(moves, [2]);
+  events.click({ target, detail: 0 });
+  assert.deepEqual(moves, [2, 2]);
+});

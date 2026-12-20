@@ -1129,14 +1129,20 @@ function bindEvents(){
 
   /* 触屏方向键：按住连续移动 */
   const pad=$('#dpad');
+  // 键盘和辅助技术激活按钮时没有 pointerdown；普通点击已在按下时处理。
+  pad.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b&&e.detail===0)move(+b.dataset.d);
+  });
   pad.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
     const b=e.target.closest('button');if(!b)return;
     e.preventDefault();
     const d=+b.dataset.d;stopRep();move(d);
     if(G.over)return;
     repDelay=setTimeout(()=>{rep=setInterval(()=>move(d),120)},320);
   });
-  ['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,stopRep));
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,e=>{if(e.isPrimary)stopRep()}));
 
   // 方向键 / WASD；输入法开着或键盘布局不是 QWERTY 时 e.key 会变样，所以再按物理键位 e.code 兜底
   const KEY_DIR=new Map([['ArrowUp',0],['ArrowRight',1],['ArrowDown',2],['ArrowLeft',3],['w',0],['d',1],['s',2],['a',3]]);
