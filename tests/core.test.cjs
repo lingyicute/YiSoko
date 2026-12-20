@@ -205,10 +205,12 @@ test('求解器：最后一次允许的展开找到解仍算成功', () => {
 
 // 在独立上下文里运行实际的提示流程，模拟搜索达到上限，不等待真实定时器。
 function hintGame() {
+  let visible = false;
+  const toast = { classList: { add() { visible = true; }, remove() { visible = false; } } };
   const el = { classList: { contains: () => false, remove() {}, add() {}, toggle() {} },
     style: { setProperty() {} }, querySelector: () => null, appendChild() {} };
   const ctx = vm.createContext({ performance, navigator: {}, clearTimeout() {}, clearInterval() {}, setTimeout: () => 1,
-    document: { querySelector: () => el, querySelectorAll: () => [], createElement: () => el } });
+    document: { querySelector: s => s === '#toast' ? toast : el, querySelectorAll: () => [], createElement: () => el } });
   vm.runInContext(script.replace('globalThis.core =', `
     const L = genLevel('easy', 3);
     G = { L, mode: L.mode, s: initState(L), hist: [], pushes: 0, hints: HINTS, moves: 0, dead: false };
@@ -217,7 +219,7 @@ function hintGame() {
     Solver = () => ({ run: () => 'fail' });
     globalThis.game = { G, move, undo, useHint, firstPush, clearHint };
     globalThis.core =`), ctx);
-  return ctx.game;
+  return { ...ctx.game, toastVisible: () => visible };
 }
 
 test('提示搜索达到上限：只走路或撤销首次推动后仍可使用开局解', () => {
@@ -431,4 +433,17 @@ test('求解队列按代价出队，同价时保持原来的选路顺序', () =>
   const order = [];
   while (heap.size) order.push(heap.pop().id);
   assert.deepEqual(order, [3, 5, 1, 2, 0, 4]);
+});
+
+test('推箱后收起旧提示，撤销死局后收起警告', () => {
+  const { G, move, undo, firstPush, useHint, toastVisible } = hintGame();
+  useHint();
+  assert.ok(toastVisible());
+  assert.ok(move(firstPush(G.L).d));
+  assert.ok(!toastVisible());
+  undo();
+  for (const d of [3, 3, 2, 3, 0, 0, 0, 0, 0]) assert.ok(move(d));
+  assert.ok(toastVisible());
+  undo();
+  assert.ok(!toastVisible());
 });

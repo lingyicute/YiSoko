@@ -831,7 +831,7 @@ function startGame(mode){
 }
 function resetAttempt(){
   clearTimeout(clockTimer);
-  clearTimeout(endTimer);stopInput();clearHint();   // 通关弹窗还没弹出时重来，不能再弹出旧的结算
+  clearTimeout(endTimer);stopInput();clearBoardFeedback();   // 通关弹窗还没弹出时重来，不能再弹出旧的结算
   G={
     mode:G.mode,L:G.L,seed:G.seed,
     s:initState(G.L),hist:[],moves:0,pushes:0,elapsed:0,lastTick:null,started:false,over:false,
@@ -908,7 +908,7 @@ function move(d,fromWalk){
   G.moves++;
   if(r.push){G.pushes++;if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}
   G.hist.push(r);
-  if(r.push)clearHint();  // 只走路不改变玩家的可达区域，原提示依然有效
+  if(r.push)clearBoardFeedback();  // 只走路不改变玩家的可达区域，原提示依然有效
   renderEnts();
   if(r.push)afterPush();else renderStats();
   return true;
@@ -925,7 +925,7 @@ function undo(){
   if(!G||G.over||!G.hist.length)return;
   stopWalk();
   const r=G.hist.pop();
-  if(r.push)clearHint();
+  if(r.push)clearBoardFeedback();
   undoMove(G.s,r);
   G.moves--;if(r.push)G.pushes--;
   G.lookD=(r.d+2)&3;
@@ -1074,8 +1074,16 @@ function closeDialog(force){
   if(returnFocus)returnFocus.focus({preventScroll:true});
   returnFocus=null;
 }
-let toastT=0;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+let toastT=0,boardToast=false;
+function clearBoardFeedback(){
+  clearHint();
+  if(boardToast){clearTimeout(toastT);$('#toast').classList.remove('show');boardToast=false}
+}
+function toast(msg,forBoard=true){
+  const t=$('#toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);boardToast=forBoard;
+  toastT=setTimeout(()=>{t.classList.remove('show');boardToast=false},2200);
+}
 
 function guard(fn){
   if(G&&!G.over&&G.moves>0){
@@ -1094,7 +1102,7 @@ function showMenu(){
       <li>撤销没有次数限制；提示每局 3 次；若有箱子被卡进死角会立刻提醒。</li>
       <li>记录的是每个难度的最少步数。</li></ul>
       <h4>记录</h4><table class="best-table"><tr><th>难度</th><th>最少步数</th><th>通关</th></tr>${rows}</table>`,
-    actions:[{label:'清除记录',danger:true,fn:()=>{bests={};stats={};save('ys_best',bests);save('ys_stats',stats);renderStats();toast('记录已清除')}},{label:'关闭',fill:true}]
+    actions:[{label:'清除记录',danger:true,fn:()=>{bests={};stats={};save('ys_best',bests);save('ys_stats',stats);renderStats();toast('记录已清除',false)}},{label:'关闭',fill:true}]
   });
 }
 function showPalette(){
