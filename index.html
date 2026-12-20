@@ -613,24 +613,29 @@ function Heap(){
   const a=[];
   return {
     get size(){return a.length},
-    push(item,f){
-      a.push({item,f});
-      let i=a.length-1;
-      while(i>0){const p=(i-1)>>1;if(a[p].f<=a[i].f)break;[a[p],a[i]]=[a[i],a[p]];i=p}
+    push(item){
+      const f=item.f;
+      let i=a.length;
+      while(i>0){
+        const p=(i-1)>>1;
+        if(a[p].f<=f)break;
+        a[i]=a[p];i=p;
+      }
+      a[i]=item;
     },
     pop(){
       const top=a[0],last=a.pop();
       if(a.length){
-        a[0]=last;let i=0;
-        for(;;){
-          const l=2*i+1,r=l+1;let m=i;
-          if(l<a.length&&a[l].f<a[m].f)m=l;
-          if(r<a.length&&a[r].f<a[m].f)m=r;
-          if(m===i)break;
-          [a[m],a[i]]=[a[i],a[m]];i=m;
+        let i=0;
+        while(2*i+1<a.length){
+          const l=2*i+1,r=l+1;
+          const m=r<a.length&&a[r].f<a[l].f?r:l;
+          if(last.f<=a[m].f)break;
+          a[i]=a[m];i=m;
         }
+        a[i]=last;
       }
-      return top.item;
+      return top;
     }
   };
 }
@@ -660,8 +665,8 @@ function Solver(L,s0,cap){
   const occ=new Int8Array(N),freezePath=new Uint8Array(N),mark=new Int32Array(N),stack=new Int32Array(N);
   let stamp=0,nodes=0;
   const sorted=a=>a.sort((x,y)=>x-y);
-  const start={b:sorted(s0.pos.slice()),p:s0.p,g:0,par:null,mv:null};
-  heap.push(start,W*estimate(start.b));
+  const initial=sorted(s0.pos.slice());
+  heap.push({b:initial,p:s0.p,g:0,par:null,mv:null,f:W*estimate(initial)});
   const self={status:'run',path:null,
     get nodes(){return nodes},
     run(ms){
@@ -708,7 +713,7 @@ function Solver(L,s0,cap){
             if(dead)continue;
             const h=estimate(next);
             if(h>=INF)continue;
-            heap.push({b:next,p:b,g:node.g+1,par:node,mv:{from:b,d}},node.g+1+W*h);
+            heap.push({b:next,p:b,g:node.g+1,par:node,mv:{from:b,d},f:node.g+1+W*h});
           }
         }
       }

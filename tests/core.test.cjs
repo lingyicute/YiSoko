@@ -7,7 +7,7 @@ const path = require('node:path');
 // 直接加载发布的单文件代码（不额外暴露调试 API）：去掉 init() 调用，在 IIFE 结尾导出核心函数。
 const scripts = [...fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let script = scripts[scripts.length - 1][1];
-script = script.replace(/\binit\(\);\s*\}\)\(\);\s*$/, 'globalThis.core = { MODES, ORDER, genLevel, initState, tryMove, undoMove, isSolved, isDeadlocked, Solver, firstPush, verifyLevel, nbTable, countDone, lowerBound, validRecords, savedMode, savedTheme };\n})();');
+script = script.replace(/\binit\(\);\s*\}\)\(\);\s*$/, 'globalThis.core = { MODES, ORDER, genLevel, initState, tryMove, undoMove, isSolved, isDeadlocked, Solver, Heap, firstPush, verifyLevel, nbTable, countDone, lowerBound, validRecords, savedMode, savedTheme };\n})();');
 assert.ok(script.includes('globalThis.core'), '没有找到 init() 结尾，测试无法导出核心函数');
 const context = vm.createContext({ performance, document: { querySelector: () => null }, localStorage: { getItem: () => null }, navigator: {} });
 vm.runInContext(script, context);
@@ -423,4 +423,12 @@ test('提示箭头只在棋盘可见时计时，暂停时不能重复扣次数',
   covered = true; syncHintTimer(); clearHint();
   covered = false; syncHintTimer();
   assert.equal(timers.size, 0);
+});
+
+test('求解队列按代价出队，同价时保持原来的选路顺序', () => {
+  const heap = core.Heap();
+  [4, 2, 2, 1, 5, 2].forEach((f, id) => heap.push({ f, id }));
+  const order = [];
+  while (heap.size) order.push(heap.pop().id);
+  assert.deepEqual(order, [3, 5, 1, 2, 0, 4]);
 });
