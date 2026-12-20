@@ -655,10 +655,13 @@ function Solver(L,s0,cap){
     for(let i=0;i<boxes.length;i++)key=key*N+boxes[i];
     return key;
   }
-  function estimate(boxes){
+  // 冻结和匹配都只取决于箱位，与玩家所在区域无关。
+  function estimate(boxes,from,to){
     const key=boxKey(boxes),cached=costs.get(key);
     if(cached!==undefined)return cached;
-    const h=assign(gd,boxes);
+    occ[from]=-1;occ[to]=0;
+    const h=hasDeadBox(L,occ,boxes,freezePath)?INF:assign(gd,boxes);
+    occ[to]=-1;occ[from]=0;
     if(costs.size>=8192)costs.clear();
     costs.set(key,h);
     return h;
@@ -667,7 +670,7 @@ function Solver(L,s0,cap){
   let stamp=0,nodes=0;
   const sorted=a=>a.sort((x,y)=>x-y);
   const initial=sorted(s0.pos.slice());
-  heap.push({b:initial,p:s0.p,g:0,par:null,mv:null,f:W*estimate(initial)});
+  heap.push({b:initial,p:s0.p,g:0,par:null,mv:null,f:0});
   const self={status:'run',path:null,
     get nodes(){return nodes},
     run(ms){
@@ -682,7 +685,7 @@ function Solver(L,s0,cap){
           self.path=path.reverse();self.status='done';break;
         }
         if(nodes>=cap){self.status='fail';break}
-        occ.fill(-1);boxes.forEach((b,i)=>occ[b]=i);
+        occ.fill(-1);for(const b of boxes)occ[b]=0;
         // 玩家当前能走到的所有格子；编号最小的那格当作这一片区域的代表
         stamp++;
         let top=0,rep=node.p;stack[top++]=node.p;mark[node.p]=stamp;
@@ -708,11 +711,7 @@ function Solver(L,s0,cap){
             while(j>0&&next[j-1]>to){next[j]=next[j-1];j--}
             while(j+1<next.length&&next[j+1]<to){next[j]=next[j+1];j++}
             next[j]=to;
-            occ[b]=-1;occ[to]=i;
-            const dead=hasDeadBox(L,occ,next,freezePath);
-            occ[to]=-1;occ[b]=i;
-            if(dead)continue;
-            const h=estimate(next);
+            const h=estimate(next,b,to);
             if(h>=INF)continue;
             heap.push({b:next,p:b,g:node.g+1,par:node,mv:{from:b,d},f:node.g+1+W*h});
           }
