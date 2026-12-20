@@ -672,7 +672,12 @@ function Solver(L,s0,cap){
             const pre=nb[(d+2)&3][b],to=nb[d][b];
             if(pre<0||to<0||mark[pre]!==stamp)continue;      // 推的人够不着
             if(walls[to]||occ[to]>=0||dist[to]>=INF)continue; // 推不动 / 推进死格
-            const next=boxes.slice();next[i]=to;sorted(next);
+            // 其余箱子已有序，只需把移动的箱子插回去。
+            const next=boxes.slice();
+            let j=i;
+            while(j>0&&next[j-1]>to){next[j]=next[j-1];j--}
+            while(j+1<next.length&&next[j+1]<to){next[j]=next[j+1];j++}
+            next[j]=to;
             occ[b]=-1;occ[to]=i;
             const dead=hasDeadBox(L,occ,next,freezePath);
             occ[to]=-1;occ[b]=i;
