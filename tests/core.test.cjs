@@ -7,7 +7,7 @@ const path = require('node:path');
 // 直接加载发布的单文件代码（不额外暴露调试 API）：去掉 init() 调用，在 IIFE 结尾导出核心函数。
 const scripts = [...fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let script = scripts[scripts.length - 1][1];
-script = script.replace(/\binit\(\);\s*\}\)\(\);\s*$/, 'globalThis.core = { MODES, ORDER, genLevel, initState, tryMove, undoMove, isSolved, isDeadlocked, Solver, firstPush, verifyLevel, nbTable, countDone, lowerBound, validRecords, savedMode };\n})();');
+script = script.replace(/\binit\(\);\s*\}\)\(\);\s*$/, 'globalThis.core = { MODES, ORDER, genLevel, initState, tryMove, undoMove, isSolved, isDeadlocked, Solver, firstPush, verifyLevel, nbTable, countDone, lowerBound, validRecords, savedMode, savedTheme };\n})();');
 assert.ok(script.includes('globalThis.core'), '没有找到 init() 结尾，测试无法导出核心函数');
 const context = vm.createContext({ performance, document: { querySelector: () => null }, localStorage: { getItem: () => null }, navigator: {} });
 vm.runInContext(script, context);
@@ -282,4 +282,15 @@ test('死局检测：玩家够不到推箱站位，剩下的推动只能进死�
   assert.ok(core.isDeadlocked(L, s));
   core.undoMove(s, push);
   assert.ok(!core.isDeadlocked(L, s));
+});
+
+test('主题设置损坏时按字段恢复默认值，数组不会被当作主题保存', t => {
+  const store = context.localStorage;
+  t.after(() => { context.localStorage = store; });
+  for (const data of [null, [], { dark: 'false', hue: { toString: 0 } }]) {
+    context.localStorage = { getItem: () => JSON.stringify(data) };
+    assert.equal(JSON.stringify(core.savedTheme(false)), JSON.stringify({ dark: false, hue: 270 }));
+  }
+  context.localStorage = { getItem: () => '{"dark":false,"hue":-1.2}' };
+  assert.deepEqual({ ...core.savedTheme(true) }, { dark: false, hue: 359 });
 });

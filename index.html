@@ -735,6 +735,13 @@ function savedMode(){
   const mode=load('ys_mode','easy');
   return ORDER.includes(mode)?mode:'easy';
 }
+function savedTheme(defaultDark){
+  const data=load('ys_theme',null),h=data?.hue;
+  return {
+    dark:typeof data?.dark==='boolean'?data.dark:defaultDark,
+    hue:Number.isFinite(h)?((Math.round(h)%360)+360)%360:270
+  };
+}
 let bests = {}, stats = {}, themeCfg = {dark:true,hue:270};
 
 /* ---------- theme (Material You tonal palette) ---------- */
@@ -1173,10 +1180,7 @@ function init(){
   bests=validRecords(load('ys_best',{}));
   stats={solved:validRecords(load('ys_stats',{})?.solved)};
   const preferLight=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches;
-  themeCfg=load('ys_theme',{dark:!preferLight,hue:270});
-  if(!themeCfg||typeof themeCfg!=='object')themeCfg={dark:true,hue:270};
-  themeCfg.hue=Number.isFinite(+themeCfg.hue)?(((Math.round(+themeCfg.hue)%360)+360)%360):270;
-  themeCfg.dark=!!themeCfg.dark;
+  themeCfg=savedTheme(!preferLight);
   applyTheme();
   bindEvents();
   startGame(savedMode());
