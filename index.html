@@ -560,7 +560,8 @@ function genLevel(mode,seed){
     if(L.lb>=need){
       L.cost=searchCost(L,rank);
       if(!best||L.cost>best.cost)best=L;
-      if(++got>=pool)break;
+      // 超过展开上限的候选已是最高分，同分时保留先生成的关卡。
+      if(++got>=pool||(rank&&L.cost>rank))break;
     }else if(!fallback||L.lb>fallback.lb)fallback=L;
     if(at>=PATIENCE&&(best||fallback))break; // 搜满 PATIENCE 次还没有合格的，才退而求其次
   }
